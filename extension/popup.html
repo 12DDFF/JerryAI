@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: 380px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0d1117; color: #c9d1d9; padding: 16px; }
+    h1 { font-size: 14px; font-weight: 700; color: #58a6ff; margin-bottom: 12px; }
+    h2 { font-size: 12px; color: #8b949e; text-transform: uppercase; letter-spacing: 0.5px; margin: 12px 0 8px; }
+    .capture-status { padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; font-size: 13px; }
+    .capture-status.waiting { background: #21262d; color: #8b949e; }
+    .capture-status.found { background: #0d2818; color: #3fb950; border: 1px solid #238636; }
+    .capture-status.sd { background: #3d2e00; color: #d29922; border: 1px solid #d29922; }
+    .url-box { background: #161b22; border: 1px solid #21262d; border-radius: 6px; padding: 8px; font-size: 10px; font-family: monospace; word-break: break-all; color: #6e7681; max-height: 40px; overflow: hidden; margin-bottom: 10px; }
+    .badge { display: inline-block; font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 600; margin-left: 6px; }
+    .badge-hd { background: #238636; color: #fff; }
+    .badge-sd { background: #d29922; color: #000; }
+    .project-list { max-height: 200px; overflow-y: auto; }
+    .project-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; margin-bottom: 4px; border-radius: 6px; border: 1px solid #21262d; background: #161b22; cursor: pointer; transition: all 0.15s; font-size: 13px; }
+    .project-item:hover { border-color: #30363d; }
+    .project-item.available:hover { border-color: #238636; background: #0d2818; }
+    .project-item.has-video { opacity: 0.4; cursor: not-allowed; }
+    .project-item .name { font-weight: 600; }
+    .project-item .tag { font-size: 10px; padding: 2px 6px; border-radius: 4px; }
+    .tag-ready { background: #21262d; color: #6e7681; }
+    .tag-done { background: #21262d; color: #484f58; }
+    .new-project { margin-top: 8px; }
+    .new-project input { width: 100%; padding: 7px 10px; background: #0d1117; border: 1px solid #21262d; border-radius: 6px; color: #c9d1d9; font-size: 12px; font-family: inherit; margin-bottom: 6px; }
+    .new-project input:focus { outline: none; border-color: #58a6ff; }
+    button { padding: 7px 14px; border: 1px solid #30363d; background: #21262d; color: #c9d1d9; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 500; font-family: inherit; transition: background 0.15s; width: 100%; }
+    button:hover { background: #30363d; }
+    .btn-primary { background: #238636; border-color: #238636; color: #fff; }
+    .btn-primary:hover { background: #2ea043; }
+    .btn-small { width: auto; padding: 4px 10px; font-size: 11px; }
+    .btn-link { background: none; border: none; color: #6e7681; font-size: 11px; width: auto; padding: 4px 0; }
+    .btn-link:hover { color: #c9d1d9; }
+    .info { font-size: 11px; color: #484f58; margin-top: 8px; text-align: center; }
+    .toast { display: none; position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); background: #238636; color: #fff; padding: 6px 16px; border-radius: 6px; font-size: 12px; z-index: 10; }
+    .toast.show { display: block; }
+    .toast.error { background: #da3633; }
+    .divider { height: 1px; background: #21262d; margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <h1>⚡ Jerry AI Capture</h1>
+  <div id="captureSection"></div>
+  <div class="divider"></div>
+  <div id="projectSection"></div>
+  <div class="toast" id="toast"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

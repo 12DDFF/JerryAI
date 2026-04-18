@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Jerry AI — Video Capture",
+  "version": "1.0.0",
+  "description": "Captures m3u8 video streams from yfsp.tv and sends them to Jerry AI",
+  "permissions": ["webRequest", "storage"],
+  "host_permissions": [
+    "*://*.yfsp.tv/*",
+    "*://*.pipecdn.vip/*",
+    "*://*.bilivideo.com/*",
+    "http://localhost:8080/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": "icon.png"
+  },
+  "icons": {
+    "48": "icon.png",
+    "128": "icon.png"
+  }
+}

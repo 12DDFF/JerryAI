@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jerry AI</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0d1117; color: #c9d1d9; height: 100vh; display: flex; flex-direction: column; }
+    button { padding: 7px 16px; border: 1px solid #30363d; background: #21262d; color: #c9d1d9; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; font-family: inherit; transition: background 0.15s, border-color 0.15s; line-height: 1.4; }
+    button:hover { background: #30363d; border-color: #484f58; }
+    button:active { background: #282e33; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: #238636; border-color: #238636; color: #fff; }
+    .btn-primary:hover { background: #2ea043; border-color: #2ea043; }
+    .btn-secondary { background: transparent; border-color: #30363d; color: #8b949e; }
+    .btn-secondary:hover { color: #c9d1d9; border-color: #484f58; }
+    select, input { font-family: inherit; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 20px; background: #161b22; border-bottom: 1px solid #30363d; z-index: 10; }
+    .topbar h1 { font-size: 15px; font-weight: 700; color: #58a6ff; letter-spacing: -0.3px; }
+    .topbar .project-name { font-size: 13px; color: #8b949e; margin-left: 14px; }
+    .lang-toggle { font-size: 12px; padding: 4px 10px; margin-right: 4px; }
+    .main { display: flex; flex: 1; overflow: hidden; }
+    .sidebar { width: 300px; background: #161b22; border-right: 1px solid #30363d; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+    .sidebar h2 { font-size: 11px; color: #6e7681; text-transform: uppercase; letter-spacing: 0.8px; margin: 4px 0 6px 2px; }
+    .step-card { background: #0d1117; border: 1px solid #21262d; border-radius: 8px; padding: 10px 12px; cursor: pointer; transition: all 0.15s; }
+    .step-card:hover { border-color: #30363d; background: #161b22; }
+    .step-card.active { border-color: #58a6ff; background: #161b22; }
+    .step-card .header { display: flex; align-items: center; justify-content: space-between; }
+    .step-card .name { font-size: 13px; font-weight: 600; }
+    .step-card .badge, .badge { font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.3px; }
+    .badge-pending { background: #21262d; color: #6e7681; }
+    .badge-running { background: #1f3a5f; color: #58a6ff; }
+    .badge-awaiting_review { background: #3d2e00; color: #d29922; }
+    .badge-approved { background: #0d2818; color: #3fb950; }
+    .badge-skipped { background: #0c2a47; color: #58a6ff; }
+    .badge-failed { background: #3d1418; color: #f85149; }
+    .badge-stopping { background: #3d2e00; color: #d29922; }
+    .step-card .meta { font-size: 11px; color: #6e7681; margin-top: 4px; }
+    .progress-bar { height: 3px; background: #21262d; border-radius: 2px; margin: 6px 0 0; overflow: hidden; }
+    .progress-bar .fill { height: 100%; background: #58a6ff; transition: width 0.3s; border-radius: 2px; }
+    .flow-mini { display: flex; align-items: center; justify-content: center; gap: 3px; padding: 6px 0 10px; }
+    .flow-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; border: 1.5px solid #21262d; background: #21262d; }
+    .flow-dot.running { background: #58a6ff; border-color: #58a6ff; animation: pulse 1.5s infinite; }
+    .flow-dot.awaiting_review { background: #d29922; border-color: #d29922; }
+    .flow-dot.approved { background: #3fb950; border-color: #3fb950; }
+    .flow-dot.skipped { background: #58a6ff; border-color: #58a6ff; }
+    .flow-dot.failed { background: #f85149; border-color: #f85149; }
+    .flow-line { width: 10px; height: 1.5px; background: #21262d; flex-shrink: 0; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+    .detail { flex: 1; padding: 24px 28px; overflow-y: auto; }
+    .detail h2 { font-size: 17px; font-weight: 600; margin-bottom: 16px; }
+    .detail .section { background: #161b22; border: 1px solid #21262d; border-radius: 8px; padding: 16px; margin-bottom: 14px; }
+    .detail .section h3 { font-size: 11px; color: #6e7681; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; }
+    .detail label { display: block; font-size: 12px; color: #8b949e; margin-bottom: 4px; }
+    .detail input, .detail textarea, .detail select { width: 100%; padding: 8px 11px; background: #0d1117; border: 1px solid #21262d; border-radius: 6px; color: #c9d1d9; font-size: 13px; font-family: inherit; margin-bottom: 10px; transition: border-color 0.15s; }
+    .detail input:focus, .detail textarea:focus { outline: none; border-color: #58a6ff; }
+    .detail .btn-row { display: flex; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+    .detail pre { background: #0d1117; border: 1px solid #21262d; border-radius: 6px; padding: 12px; font-size: 12px; max-height: 280px; overflow-y: auto; white-space: pre-wrap; word-break: break-all; line-height: 1.5; font-family: 'SF Mono','Consolas',monospace; color: #8b949e; }
+    .detail .status-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .detail .duration-label { font-size: 12px; color: #484f58; }
+    .detail .error-msg { margin-top: 8px; color: #f85149; font-size: 12px; line-height: 1.4; }
+    .detail .progress-bar-lg { height: 6px; background: #21262d; border-radius: 3px; margin: 10px 0; overflow: hidden; }
+    .detail .progress-bar-lg .fill { height: 100%; background: #58a6ff; transition: width 0.3s; border-radius: 3px; }
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 100; align-items: center; justify-content: center; }
+    .modal-overlay.show { display: flex; }
+    .modal { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 24px 28px; width: 420px; }
+    .modal h2 { margin-bottom: 18px; font-size: 16px; font-weight: 600; }
+    .modal label { display: block; font-size: 12px; color: #8b949e; margin-bottom: 4px; }
+    .modal input, .modal select { width: 100%; padding: 9px 11px; background: #0d1117; border: 1px solid #21262d; border-radius: 6px; color: #c9d1d9; font-size: 13px; font-family: inherit; margin-bottom: 12px; transition: border-color 0.15s; }
+    .modal input:focus, .modal select:focus { outline: none; border-color: #58a6ff; }
+    .modal .btn-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div style="display:flex;align-items:center;">
+      <h1 id="appTitle">⚡ Jerry AI</h1>
+      <span class="project-name" id="projectName"></span>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="lang-toggle" onclick="setLang(currentLang==='en'?'zh':'en')" id="langBtn">中/EN</button>
+      <button onclick="showProjectList()" id="btnProjects"></button>
+      <button onclick="showNewProject()" id="btnNew"></button>
+      <button onclick="showGlobalSettings()">⚙️</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="sidebar">
+      <div class="flow-mini" id="flowMini"></div>
+      <h2 id="sidebarTitle"></h2>
+      <div id="stepCards"></div>
+    </div>
+    <div class="detail" id="detail">
+      <div style="display:flex;align-items:center;justify-content:center;height:100%;color:#484f58;font-size:14px;">
+        <p id="emptyMsg"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="globalSettingsModal">
+    <div class="modal" style="width:480px;" id="gsModal"></div>
+  </div>
+  <div class="modal-overlay" id="projectListModal">
+    <div class="modal" style="width:460px;" id="plModal"></div>
+  </div>
+  <div class="modal-overlay" id="newProjectModal">
+    <div class="modal" id="npModal"></div>
+  </div>
+
+<script src="/static/lang.js"></script>
+<script>
+var ws = null, state = null, selectedStep = null;
+var STEP_LABELS = {};
+var STEP_ORDER = ["download","split","face_recog","analyze","merge_scenes","enhance","bible","guide","narrate","advise","edit","final_merge"];
+
+function refreshLabels() { STEP_ORDER.forEach(function(k) { STEP_LABELS[k] = t("step_"+k); }); }
+function getStatusLabel(s) { return t("status_" + s) || s; }
+function setLang(lang) {
+  currentLang = lang;
+  localStorage.setItem("jerry_lang", lang);
+  refreshLabels();
+  render();
+  // Update static elements even if state is null
+  document.getElementById("appTitle").textContent = "⚡ " + t("app_title");
+  document.getElementById("btnProjects").textContent = "📂 " + t("projects");
+  document.getElementById("btnNew").textContent = t("new_btn");
+  document.getElementById("sidebarTitle").textContent = t("pipeline");
+  document.getElementById("emptyMsg").textContent = t("get_started");
+  if (!state) document.getElementById("projectName").textContent = t("no_project");
+}
+refreshLabels();
+
+var MODEL_OPTIONS = [
+  {v:"deepseek/deepseek-chat", k:"model_ds_v3"},
+  {v:"deepseek/deepseek-r1", k:"model_ds_r1"},
+  {v:"google/gemini-2.5-flash", k:"model_gem_flash"},
+  {v:"google/gemini-2.5-pro", k:"model_gem_pro"},
+  {v:"anthropic/claude-sonnet-4", k:"model_claude"},
+  {v:"qwen/qwen3-235b-a22b", k:"model_qwen"},
+  {v:"meta-llama/llama-4-maverick", k:"model_llama"},
+];
+function modelSelect(id, selected) {
+  return `<select id="${id}" style="width:100%;padding:9px 11px;background:#0d1117;border:1px solid #21262d;border-radius:6px;color:#c9d1d9;font-size:13px;margin-bottom:12px;">
+    ${MODEL_OPTIONS.map(m => `<option value="${m.v}" ${m.v===selected?'selected':''}>${t(m.k)}</option>`).join('')}
+  </select>`;
+}
+
+function connect() {
+  const proto = location.protocol==="https:"?"wss":"ws";
+  ws = new WebSocket(`${proto}://${location.host}/ws`);
+  ws.onopen = () => loadLastProject();
+  ws.onmessage = (e) => { const msg=JSON.parse(e.data); if(msg.type==="state"){state=msg.data;render();} };
+  ws.onclose = () => setTimeout(connect, 2000);
+}
+connect();
+// Init static text on load
+document.getElementById("appTitle").textContent = "⚡ " + t("app_title");
+document.getElementById("btnProjects").textContent = "📂 " + t("projects");
+document.getElementById("btnNew").textContent = t("new_btn");
+document.getElementById("sidebarTitle").textContent = t("pipeline");
+document.getElementById("emptyMsg").textContent = t("get_started");
+document.getElementById("projectName").textContent = t("no_project");
+
+function send(d) { ws&&ws.readyState===1&&ws.send(JSON.stringify(d)); }
+
+function render() {
+  try {
+    if(!state) return;
+    refreshLabels();
+    document.getElementById("appTitle").textContent = "⚡ "+t("app_title");
+    document.getElementById("projectName").textContent = state.settings?.name||t("no_project");
+    document.getElementById("btnProjects").textContent = "📂 "+t("projects");
+    document.getElementById("btnNew").textContent = t("new_btn");
+    document.getElementById("sidebarTitle").textContent = t("pipeline");
+    renderFlowMini(); renderStepCards();
+    if(selectedStep) renderDetail(selectedStep);
+  } catch(e) { console.error("render error:", e); }
+}
+
+function renderFlowMini() {
+  document.getElementById("flowMini").innerHTML = STEP_ORDER.map((n,i) => {
+    const s=state.steps[n];
+    return `<div class="flow-dot ${s.status}" title="${STEP_LABELS[n]}"></div>${i<STEP_ORDER.length-1?'<div class="flow-line"></div>':''}`;
+  }).join('');
+}
+
+function renderStepCards() {
+  document.getElementById("stepCards").innerHTML = STEP_ORDER.map(n => {
+    const s=state.steps[n], dur=s.duration>0?formatDur(s.duration):"", active=selectedStep===n?"active":"";
+    return `<div class="step-card ${active}" onclick="selectStep('${n}')">
+      <div class="header"><span class="name">${STEP_LABELS[n]}</span><span class="badge badge-${s.status}">${getStatusLabel(s.status)}</span></div>
+      ${s.message||dur?`<div class="meta">${s.message||''}${dur?(s.message?' · ':'')+dur:''}</div>`:''}
+      ${s.status==='running'?`<div class="progress-bar"><div class="fill" style="width:${s.progress}%"></div></div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function renderDetail(name) {
+  const s=state.steps[name], el=document.getElementById("detail");
+  let settingsHtml='';
+  if(name==='download') {
+    settingsHtml=`<div class="section"><h3>${t("settings")}</h3>
+      <label>Movie Name (exact title for AI lookup)</label>
+      <input id="cfgName" value="${state.settings?.name||''}" placeholder="e.g. 周處除三害 / The Martian / 火星救援" />
+      <label>Release Year <span style="font-weight:400;color:#6e7681">(optional — helps TMDB cast matching)</span></label>
+      <input id="cfgYear" type="number" value="${state.settings?.year||''}" placeholder="e.g. 2023" />
+      <label>${t("video_url")}</label><input id="cfgUrl" value="${state.settings?.url||''}" placeholder="https://...m3u8?..." />
+      <label>${t("or_local")}</label><input id="cfgLocalPath" value="${state.settings?.local_path||''}" placeholder="D:/movies/movie.mp4" />
+      <label>${t("target_min")}</label><input id="cfgMinutes" type="number" value="${state.settings?.target_minutes||30}" />
+      <label>Narration Style</label>
+      <select id="cfgStyle" style="width:100%;padding:8px 11px;background:#0d1117;border:1px solid #21262d;border-radius:6px;color:#c9d1d9;font-size:13px;margin-bottom:10px;">
+        <option value="mixed" ${(state.settings?.narration_style||'mixed')==='mixed'?'selected':''}>🎭 Smart Mix — adapts per scene (default)</option>
+        <option value="suspense" ${state.settings?.narration_style==='suspense'?'selected':''}>😰 Suspense Builder — cliffhangers & tension</option>
+        <option value="roast" ${state.settings?.narration_style==='roast'?'selected':''}>🔥 Sarcastic Roast — 毒舌吐槽 commentary</option>
+        <option value="storyteller" ${state.settings?.narration_style==='storyteller'?'selected':''}>🎬 Epic Storyteller — cinematic & grand</option>
+      </select>
+      <div class="btn-row"><button onclick="saveSettings()">${t("save_settings")}</button></div>
+    </div>`;
+  }
+  else if(name==='face_recog') {
+    settingsHtml=`<div class="section"><h3>${t("settings")}</h3>
+      <label>Sample FPS <span style="font-weight:400;color:#6e7681">(how densely to scan the movie — higher = more accurate but slower)</span></label>
+      <select id="cfgFaceFps" style="width:100%;padding:8px 11px;background:#0d1117;border:1px solid #21262d;border-radius:6px;color:#c9d1d9;font-size:13px;margin-bottom:10px;">
+        <option value="0.5" ${(state.settings?.face_sample_fps||1.0)==0.5?'selected':''}>0.5 fps (fastest)</option>
+        <option value="1"   ${(state.settings?.face_sample_fps||1.0)==1.0?'selected':''}>1 fps (recommended)</option>
+        <option value="2"   ${(state.settings?.face_sample_fps||1.0)==2.0?'selected':''}>2 fps (denser, 2× slower)</option>
+      </select>
+      <label>Minimum Face Size (pixels) <span style="font-weight:400;color:#6e7681">(smaller = catches zoomed-out faces, slower)</span></label>
+      <select id="cfgFaceMin" style="width:100%;padding:8px 11px;background:#0d1117;border:1px solid #21262d;border-radius:6px;color:#c9d1d9;font-size:13px;margin-bottom:10px;">
+        <option value="40" ${(state.settings?.min_face_size||50)==40?'selected':''}>40 px (catches wide shots)</option>
+        <option value="50" ${(state.settings?.min_face_size||50)==50?'selected':''}>50 px (recommended)</option>
+        <option value="80" ${(state.settings?.min_face_size||50)==80?'selected':''}>80 px (close-ups only, fastest)</option>
+      </select>
+      <label>Cluster Merge Threshold <span style="font-weight:400;color:#6e7681">(0.0–1.0, higher = more aggressive merging of same person)</span></label>
+      <input id="cfgFaceMerge" type="number" step="0.05" min="0.5" max="1.0" value="${state.settings?.face_merge_thresh||0.85}" />
+      <div class="btn-row"><button onclick="saveSettings()">${t("save_settings")}</button></div>
+    </div>`;
+  }
+  else if(name==='analyze') {
+    settingsHtml=`<div class="section"><h3>${t("settings")}</h3>
+      <label>Gemini Video Model <span style="font-weight:400;color:#6e7681">(Pro = best accuracy, more expensive)</span></label>
+      <select id="cfgGemVideoModel" style="width:100%;padding:8px 11px;background:#0d1117;border:1px solid #21262d;border-radius:6px;color:#c9d1d9;font-size:13px;margin-bottom:10px;">
+        <option value="gemini-3.1-pro-preview" ${(state.settings?.gemini_video_model||'gemini-3.1-pro-preview')==='gemini-3.1-pro-preview'?'selected':''}>Gemini 3.1 Pro Preview (recommended — newest)</option>
+        <option value="gemini-2.5-pro"          ${state.settings?.gemini_video_model==='gemini-2.5-pro'?'selected':''}>Gemini 2.5 Pro (GA, stable)</option>
+        <option value="gemini-2.5-flash"        ${state.settings?.gemini_video_model==='gemini-2.5-flash'?'selected':''}>Gemini 2.5 Flash (cheapest, less accurate)</option>
+      </select>
+      <div class="btn-row"><button onclick="saveSettings()">${t("save_settings")}</button></div>
+    </div>`;
+  }
+  else if(name==='enhance') {
+    settingsHtml=`<div class="section"><h3>${t("settings")}</h3>
+      <label>Master Analysis Model <span style="font-weight:400;color:#6e7681">(for movie knowledge — pick the smartest model)</span></label>
+      <select id="cfgMasterModel" style="width:100%;padding:8px 11px;background:#0d1117;border:1px solid #21262d;border-radius:6px;color:#c9d1d9;font-size:13px;margin-bottom:10px;">
+        <option value="anthropic/claude-sonnet-4" ${(state.settings?.master_model||'')==='anthropic/claude-sonnet-4'?'selected':''}>Claude Sonnet 4</option>
+        <option value="anthropic/claude-opus-4"   ${state.settings?.master_model==='anthropic/claude-opus-4'?'selected':''}>Claude Opus 4</option>
+        <option value="google/gemini-2.5-pro"      ${state.settings?.master_model==='google/gemini-2.5-pro'?'selected':''}>Gemini 2.5 Pro (default)</option>
+        <option value="deepseek/deepseek-chat"     ${state.settings?.master_model==='deepseek/deepseek-chat'?'selected':''}>DeepSeek V3</option>
+        <option value="deepseek/deepseek-r1"       ${state.settings?.master_model==='deepseek/deepseek-r1'?'selected':''}>DeepSeek R1 (reasoning)</option>
+      </select>
+      <div class="btn-row"><button onclick="saveSettings()">${t("save_settings")}</button></div>
+    </div>`;
+  }
+  else if(name==='edit') {
+    settingsHtml=`<div class="section"><h3>${t("settings")}</h3>
+      <label>Intro Skip Seconds <span style="font-weight:400;color:#6e7681">(skip production logos / opening credits from the final video)</span></label>
+      <input id="cfgIntroSkip" type="number" value="${state.settings?.intro_skip_sec||0}" placeholder="0" />
+      <div class="btn-row"><button onclick="saveSettings()">${t("save_settings")}</button></div>
+    </div>`;
+  }
+  else if(name==='guide') {
+    settingsHtml=`<div class="section"><h3>${t("settings")}</h3>
+      <label>${t("target_min")}</label><input id="cfgMinutes" type="number" value="${state.settings?.target_minutes||30}" />
+      <label>Narration Style</label>
+      <select id="cfgStyle" style="width:100%;padding:8px 11px;background:#0d1117;border:1px solid #21262d;border-radius:6px;color:#c9d1d9;font-size:13px;margin-bottom:10px;">
+        <option value="mixed" ${(state.settings?.narration_style||'mixed')==='mixed'?'selected':''}>🎭 Smart Mix (default)</option>
+        <option value="suspense" ${state.settings?.narration_style==='suspense'?'selected':''}>😰 Suspense Builder</option>
+        <option value="roast" ${state.settings?.narration_style==='roast'?'selected':''}>🔥 Sarcastic Roast</option>
+        <option value="storyteller" ${state.settings?.narration_style==='storyteller'?'selected':''}>🎬 Epic Storyteller</option>
+      </select>
+      <div class="btn-row"><button onclick="saveSettings()">${t("save_settings")}</button></div>
+    </div>`;
+  }
+  else if(name==='narrate') {
+    const narrMdl = state.settings?.gemini_narrate_model || 'gemini-2.5-pro';
+    const ttsRate = state.settings?.tts_rate || '+5%';
+    settingsHtml=`<div class="section"><h3>${t("settings")}</h3>
+      <label>${t("target_min")}</label><input id="cfgMinutes" type="number" value="${state.settings?.target_minutes||30}" />
+      <label>Narration Style</label>
+      <select id="cfgStyle" style="width:100%;padding:8px 11px;background:#0d1117;border:1px solid #21262d;border-radius:6px;color:#c9d1d9;font-size:13px;margin-bottom:10px;">
+        <option value="mixed" ${(state.settings?.narration_style||'mixed')==='mixed'?'selected':''}>🎭 Smart Mix (default)</option>
+        <option value="suspense" ${state.settings?.narration_style==='suspense'?'selected':''}>😰 Suspense Builder</option>
+        <option value="roast" ${state.settings?.narration_style==='roast'?'selected':''}>🔥 Sarcastic Roast</option>
+        <option value="storyteller" ${state.settings?.narration_style==='storyteller'?'selected':''}>🎬 Epic Storyteller</option>
+      </select>
+      <label>Narration Model <span style="font-weight:400;color:#6e7681">(Pro respects banned-phrase rules better; Flash is cheaper but leaks mechanics)</span></label>
+      <select id="cfgGemNarrateModel" style="width:100%;padding:8px 11px;background:#0d1117;border:1px solid #21262d;border-radius:6px;color:#c9d1d9;font-size:13px;margin-bottom:10px;">
+        <option value="gemini-3.1-pro-preview"  ${narrMdl==='gemini-3.1-pro-preview'?'selected':''}>Gemini 3.1 Pro Preview (recommended — newest, strongest writing)</option>
+        <option value="gemini-2.5-pro"          ${narrMdl==='gemini-2.5-pro'?'selected':''}>Gemini 2.5 Pro (GA, stable)</option>
+        <option value="gemini-2.5-flash"        ${narrMdl==='gemini-2.5-flash'?'selected':''}>Gemini 2.5 Flash (cheap/fast, weaker rule following)</option>
+      </select>
+      <label>TTS Voice Speed <span style="font-weight:400;color:#6e7681">(pacing of the spoken narration. +5% recommended — 心中之城 style is slow & deliberate)</span></label>
+      <select id="cfgTtsRate" style="width:100%;padding:8px 11px;background:#0d1117;border:1px solid #21262d;border-radius:6px;color:#c9d1d9;font-size:13px;margin-bottom:10px;">
+        <option value="-10%" ${ttsRate==='-10%'?'selected':''}>−10% (slow, contemplative)</option>
+        <option value="-5%"  ${ttsRate==='-5%' ?'selected':''}>−5% (measured)</option>
+        <option value="0%"   ${ttsRate==='0%'  ?'selected':''}>Natural (0%)</option>
+        <option value="+5%"  ${ttsRate==='+5%' ?'selected':''}>+5% (recommended — slight lift)</option>
+        <option value="+10%" ${ttsRate==='+10%'?'selected':''}>+10% (brisk)</option>
+        <option value="+15%" ${ttsRate==='+15%'?'selected':''}>+15%</option>
+        <option value="+25%" ${ttsRate==='+25%'?'selected':''}>+25% (old default — rushed)</option>
+      </select>
+      <div class="btn-row"><button onclick="saveSettings()">${t("save_settings")}</button></div>
+    </div>`;
+  }
+  let outputHtml='';
+  if(s.output_summary) {
+    // Derive act count from guide's output_summary (source of truth — "N acts, ...").
+    // Falls back to narrate summary's "ActN=" tokens, then to 4.
+    const guideSummary = state.steps?.guide?.output_summary || '';
+    const narrateSummary = state.steps?.narrate?.output_summary || '';
+    let nActs = 0;
+    const gm = guideSummary.match(/(\d+)\s+acts/i);
+    if (gm) nActs = parseInt(gm[1], 10);
+    if (!nActs) {
+      const nm = narrateSummary.match(/Act\d+=/g);
+      if (nm) nActs = nm.length;
+    }
+    if (!nActs) nActs = 4;
+    const actFiles = (tmpl) => Array.from({length: nActs}, (_, i) => tmpl.replace('N', i + 1));
+    const reviewFiles = {
+      enhance: ["scenes/master_analysis.txt","scenes/scenes_enhanced.json"],
+      bible: ["narration/story_bible.json"],
+      guide: ["narration/narration_guide.json"],
+      narrate: actFiles("narration/actN_narration.txt"),
+      advise: actFiles("narration/actN_edl.json"),
+    };
+    outputHtml+=`<div class="section"><h3>${t("output")}</h3><pre>${s.output_summary}</pre>`;
+    if(reviewFiles[name]) {
+      outputHtml+=`<div class="btn-row" style="margin-top:10px;">`;
+      reviewFiles[name].forEach(f => { outputHtml+=`<button class="btn-secondary" onclick="viewFile('${f}')" style="font-size:11px;padding:4px 10px;">📄 ${f.split("/").pop()}</button>`; });
+      outputHtml+=`</div>`;
+    }
+    outputHtml+=`<div class="btn-row" style="margin-top:8px;"><button class="btn-secondary" onclick="openFolder()" style="font-size:11px;padding:4px 10px;">${t("open_folder")}</button></div></div>`;
+  }
+  outputHtml+=`<div class="section" id="fileViewer" style="display:none;"><h3>${t("file_preview")}</h3><pre id="fileContent" style="max-height:400px;"></pre></div>`;
+
+  let actions='';
+  if(s.status==='pending'||s.status==='failed') {
+    actions+=`<button class="btn-primary" onclick="runStep('${name}')">${t("run_step")}</button>`;
+    if(name==='enhance' || name==='face_recog') {
+      actions+=`<button class="btn-secondary" onclick="skipStep('${name}')" title="Skip this step and fall back to unenhanced scenes downstream">⏭ Skip</button>`;
+    }
+  }
+  if(s.status==='approved'||s.status==='skipped') {
+    actions+=`<button class="btn-secondary" onclick="rerunOrSkip('${name}')">${t("rerun")}</button>`;
+    actions+=`<button class="btn-secondary" onclick="rerunFromHere('${name}')">↺ From here</button>`;
+    actions+=`<button class="btn-primary" onclick="goNextStep('${name}')">${t("next_step")}</button>`;
+  }
+  if(s.status==='awaiting_review') { actions+=`<button class="btn-primary" onclick="approveStep('${name}')">${t("approve")}</button>`; actions+=`<button class="btn-secondary" onclick="resetStep('${name}')">${t("retry")}</button>`; }
+  if(s.status==='running') { actions+=`<button onclick="stopStep('${name}')" style="background:#da3633;border-color:#da3633;color:#fff;">⏹ Stop</button>`; }
+  if(s.status==='stopping') { actions+=`<button disabled>Waiting for API call to finish...</button>`; }
+
+  el.innerHTML=`<h2>${STEP_LABELS[name]}</h2>${settingsHtml}
+    <div class="section"><h3>${t("status")}</h3>
+      <div class="status-row"><span class="badge badge-${s.status}" style="font-size:11px;padding:3px 10px;">${getStatusLabel(s.status)}</span>${s.duration>0?`<span class="duration-label">${formatDur(s.duration)}</span>`:''}</div>
+      ${s.message&&!['Approved','Awaiting review',''].includes(s.message)?`<p style="font-size:13px;color:#8b949e;margin-bottom:4px;">${s.message}</p>`:''}
+      ${s.status==='running'?`<div class="progress-bar-lg"><div class="fill" style="width:${s.progress}%"></div></div>`:''}
+      ${s.error?`<p class="error-msg">${s.error}</p>`:''}
+      <div class="btn-row" style="margin-top:12px;">${actions}</div>
+    </div>${outputHtml}`;
+}
+
+function selectStep(n) { selectedStep=n; render(); }
+async function viewFile(rel) {
+  if(!state) return;
+  const r=await fetch('/api/file?path='+encodeURIComponent((state.project_dir+'/'+rel).replace(/\\/g,'/')));
+  const d=await r.json(), v=document.getElementById('fileViewer'), c=document.getElementById('fileContent');
+  if(d.content){let txt=d.content;try{txt=JSON.stringify(JSON.parse(txt),null,2);}catch(e){}c.textContent=txt;v.style.display='block';}
+  else{c.textContent=d.error||'Error';v.style.display='block';}
+}
+function openFolder() { if(state) fetch('/api/open-folder',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:state.project_dir})}); }
+function runStep(n) {
+  // Save per-step settings before running
+  saveSettings();
+  setTimeout(()=>send({action:"run_step",step:n}),100);
+}
+function approveStep(n) { send({action:"approve_step",step:n}); goNextStep(n); }
+function goNextStep(n) { const i=STEP_ORDER.indexOf(n); if(i>=0&&i<STEP_ORDER.length-1){selectedStep=STEP_ORDER[i+1];render();} }
+function rerunOrSkip(n) { if(confirm(t("rerun_confirm"))){send({action:"reset_step",step:n});setTimeout(()=>runStep(n),200);} }
+function rerunFromHere(n) {
+  const idx = STEP_ORDER.indexOf(n);
+  const downstream = STEP_ORDER.slice(idx).map(s=>s).join(', ');
+  if(!confirm('Reset and re-run from "'+STEP_LABELS[n]+'" onwards?\n\nThis will clear: '+downstream)) return;
+  send({action:"reset_from",step:n});
+  setTimeout(()=>runStep(n),300);
+}
+function resetStep(n) { send({action:"reset_step",step:n}); }
+function stopStep(n) { send({action:"stop_step",step:n}); }
+function skipStep(n) {
+  const msg = n==='enhance'
+    ? "Skip the Enhance step?\n\nStub outputs will be generated from the raw Gemini scene data. Downstream narration quality may be lower (no grounded research, no LLM correction)."
+    : "Skip this step?\n\nDownstream steps will use the unenhanced data.";
+  if(confirm(msg)) send({action:"skip_step",step:n});
+}
+function saveSettings() {
+  // Collect any setting field that's currently rendered; ignore fields not
+  // in the active panel. Server merges into state.settings.
+  const s={};
+  const get=(id)=>document.getElementById(id);
+  if(get("cfgName"))      s.name=get("cfgName").value;
+  if(get("cfgYear"))      s.year=parseInt(get("cfgYear").value||"0")||null;
+  if(get("cfgUrl"))       s.url=get("cfgUrl").value;
+  if(get("cfgLocalPath")) s.local_path=get("cfgLocalPath").value;
+  if(get("cfgMinutes"))   s.target_minutes=parseInt(get("cfgMinutes").value||"30");
+  if(get("cfgStyle"))     s.narration_style=get("cfgStyle").value;
+  if(get("cfgMasterModel"))  s.master_model=get("cfgMasterModel").value;
+  if(get("cfgGemVideoModel"))s.gemini_video_model=get("cfgGemVideoModel").value;
+  if(get("cfgGemNarrateModel"))s.gemini_narrate_model=get("cfgGemNarrateModel").value;
+  if(get("cfgTtsRate"))        s.tts_rate=get("cfgTtsRate").value;
+  if(get("cfgFaceFps"))   s.face_sample_fps=parseFloat(get("cfgFaceFps").value);
+  if(get("cfgFaceMin"))   s.min_face_size=parseInt(get("cfgFaceMin").value);
+  if(get("cfgFaceMerge")) s.face_merge_thresh=parseFloat(get("cfgFaceMerge").value);
+  if(get("cfgIntroSkip")) s.intro_skip_sec=parseFloat(get("cfgIntroSkip").value||"0");
+  send({action:"update_settings",settings:s});
+}
+
+// Project list
+async function showProjectList() {
+  const r=await fetch("/api/projects"), ps=await r.json(), el=document.getElementById("plModal");
+  let items='';
+  if(!ps.length) items=`<p style="color:#6e7681;font-size:13px;padding:12px 0;">${t("no_projects")}</p>`;
+  else items=ps.map(p=>{const ep=p.path.replace(/\\/g,'\\\\');return `<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;margin-bottom:6px;background:#0d1117;border:1px solid #21262d;border-radius:6px;transition:border-color .15s;" onmouseover="this.style.borderColor='#30363d'" onmouseout="this.style.borderColor='#21262d'"><div onclick="loadProject('${ep}')" style="cursor:pointer;flex:1;"><div style="font-size:13px;font-weight:600;">${p.settings?.name||p.name}</div><div style="font-size:11px;color:#6e7681;margin-top:2px;">${p.name}</div></div><button class="btn-secondary" onclick="event.stopPropagation();deleteProject('${ep}','${p.settings?.name||p.name}')" style="padding:4px 8px;font-size:11px;color:#6e7681;">✕</button></div>`;}).join('');
+  el.innerHTML=`<h2>${t("projects")}</h2><div style="max-height:320px;overflow-y:auto;margin-bottom:12px;">${items}</div><div class="btn-row"><button class="btn-secondary" onclick="hideProjectList()">${t("close")}</button><button class="btn-primary" onclick="hideProjectList();showNewProject()">+ ${t("new_project")}</button></div>`;
+  document.getElementById("projectListModal").classList.add("show");
+}
+function hideProjectList() { document.getElementById("projectListModal").classList.remove("show"); }
+function loadProject(p) { hideProjectList(); localStorage.setItem("jerry_current_project",p); send({action:"load_project",path:p}); selectedStep="download"; }
+async function deleteProject(p,name) {
+  if(!confirm(t("delete_confirm").replace("{name}",name))) return;
+  await fetch("/api/projects/delete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({path:p})});
+  if(localStorage.getItem("jerry_current_project")===p){localStorage.removeItem("jerry_current_project");state=null;selectedStep=null;document.getElementById("detail").innerHTML=`<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#484f58;font-size:14px;"><p>${t("get_started")}</p></div>`;document.getElementById("projectName").textContent=t("no_project");document.getElementById("stepCards").innerHTML="";document.getElementById("flowMini").innerHTML="";}
+  showProjectList();
+}
+
+// New project
+function showNewProject() {
+  document.getElementById("npModal").innerHTML=`<h2>${t("new_project")}</h2><label>${t("movie_name")}</label><input id="npName" placeholder="e.g., 火星救援" /><label>${t("video_url_label")}</label><input id="npUrl" placeholder="https://www.yfsp.tv/play/..." /><label>${t("target_length")}</label><input id="npMinutes" type="number" value="30" /><div class="btn-row"><button class="btn-secondary" onclick="hideNewProject()">${t("cancel")}</button><button class="btn-primary" onclick="createProject()">${t("create_project")}</button></div>`;
+  document.getElementById("newProjectModal").classList.add("show");
+}
+function hideNewProject() { document.getElementById("newProjectModal").classList.remove("show"); }
+async function createProject() {
+  const n=document.getElementById("npName").value,u=document.getElementById("npUrl").value,m=parseInt(document.getElementById("npMinutes").value||"30");
+  const r=await fetch("/api/projects/create",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:n,url:u,target_minutes:m})});
+  const d=await r.json(); hideNewProject(); localStorage.setItem("jerry_current_project",d.path); send({action:"load_project",path:d.path}); selectedStep="download";
+}
+
+// Global settings
+async function showGlobalSettings() {
+  const r=await fetch("/api/settings"), d=await r.json(), el=document.getElementById("gsModal");
+  el.innerHTML=`<h2>${t("api_settings")}</h2>
+    <label>${t("gemini_key")} <span style="color:#6e7681;font-weight:400;">${t("gemini_key_desc")}</span></label><input id="gsGemini" type="password" value="${d.gemini_key||''}" placeholder="AIzaSy..." />
+    <label>${t("openrouter_key")} <span style="color:#6e7681;font-weight:400;">${t("openrouter_key_desc")}</span></label><input id="gsOpenRouter" type="password" value="${d.openrouter_key||''}" placeholder="sk-or-v1-..." />
+    <label>TMDB API Key <span style="color:#6e7681;font-weight:400;">(required for face recognition — fetches cast list)</span></label><input id="gsTmdb" type="password" value="${d.tmdb_api_key||''}" placeholder="Get a free key at themoviedb.org" />
+    <label>Qwen/DashScope API Key <span style="color:#6e7681;font-weight:400;">(optional — alternative video analyzer)</span></label><input id="gsQwen" type="password" value="${d.qwen_api_key||''}" placeholder="sk-..." />
+    <label>${t("primary_model")} <span style="color:#6e7681;font-weight:400;">${t("primary_model_desc")}</span></label>${modelSelect("gsPrimaryModel",d.primary_model||"deepseek/deepseek-chat")}
+    <label>${t("fallback_model")} <span style="color:#6e7681;font-weight:400;">${t("fallback_model_desc")}</span></label>${modelSelect("gsFallbackModel",d.fallback_model||"google/gemini-2.5-flash")}
+    <p id="gsModelWarning" style="font-size:11px;color:#f85149;margin-bottom:8px;display:none;">${t("model_warning")}</p>
+    <p style="font-size:11px;color:#484f58;margin-bottom:12px;">${t("keys_note")}</p>
+    <div class="btn-row"><button class="btn-secondary" onclick="hideGlobalSettings()">${t("cancel")}</button><button class="btn-primary" onclick="saveGlobalSettings()">${t("save")}</button></div>`;
+  document.getElementById("globalSettingsModal").classList.add("show");
+}
+function hideGlobalSettings() { document.getElementById("globalSettingsModal").classList.remove("show"); }
+async function saveGlobalSettings() {
+  const p=document.getElementById("gsPrimaryModel").value,f=document.getElementById("gsFallbackModel").value,w=document.getElementById("gsModelWarning");
+  if(p===f){w.style.display="block";return;} w.style.display="none";
+  await fetch("/api/settings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+    gemini_key:document.getElementById("gsGemini").value,
+    openrouter_key:document.getElementById("gsOpenRouter").value,
+    tmdb_api_key:document.getElementById("gsTmdb").value,
+    qwen_api_key:document.getElementById("gsQwen").value,
+    primary_model:p,
+    fallback_model:f,
+  })});
+  hideGlobalSettings();
+}
+
+function formatDur(s) { const m=Math.floor(s/60),sec=Math.floor(s%60); return m>0?`${m}m ${sec}s`:`${sec}s`; }
+setInterval(()=>{if(!state)return;const el=document.querySelector('.duration-label');if(el&&selectedStep){const s=state.steps[selectedStep];if(s.started_at>0&&s.status==='running')el.textContent=formatDur(Date.now()/1000-s.started_at);}},1000);
+async function loadLastProject() {
+  const saved=localStorage.getItem("jerry_current_project");
+  if(saved){send({action:"load_project",path:saved});selectedStep="download";return;}
+  const r=await fetch("/api/projects"),ps=await r.json();
+  if(ps.length>0){send({action:"load_project",path:ps[ps.length-1].path});selectedStep="download";}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+.env
+settings.json
+__pycache__/
+*.pyc
+projects/
+*.mp4
+*.mp3
+*.ts
+
+# Local benchmark / temp output
+.tmp_bench*/
+
+# Face-recognition ONNX model weights (600+ MB, downloadable from upstream)
+models/
+
+# Local debugging artifacts
+advisor_input_sample.txt
+**/render_err.log
+**/*.ffmpeg.log
+**/all_faces.pkl
+**/cast_headshots/
+**/clusters/
+**/crops/
